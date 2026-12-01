@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Project | Игры и Мерч</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-image: url('bg.jpg'); 
+            --bg-primary: rgba(30, 37, 56, 0.97); 
+            --bg-secondary: rgba(21, 28, 44, 0.97); 
+            --bg-card: rgba(44, 51, 74, 0.97); 
+            --bg-input: #2a2f40;
+            --border-color: #ffaa66; 
+            --text-color: #FFFFFF; 
+            --text-secondary: #aaa; 
+            --btn-bg: #5e4a3a; 
+            --btn-shadow: #2a1e14; 
+            --card-shadow: #121624; 
+        }
+        
+        [data-theme="light"] { 
+            --bg-primary: rgba(240, 230, 211, 0.97); 
+            --bg-secondary: rgba(232, 220, 200, 0.97); 
+            --bg-card: rgba(255, 248, 238, 0.97); 
+            --bg-input: #ffffff; 
+            --border-color: #8B5E3C; 
+            --text-color: #3a2a1a; 
+            --text-secondary: #6a5a4a; 
+            --btn-bg: #8B5E3C; 
+            --btn-shadow: #5a3a1e; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Press Start 2P', 'Courier New', monospace; 
+            background-image: var(--bg-image);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-color: #2a1a3a; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+            font-size: 0.5rem; 
+            line-height: 2; 
+            color: var(--text-color); 
+            display: flex; flex-direction: column; 
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        
+        .anim-scroll { opacity: 0; transform: translateY(30px); transition: all 0.8s cubic-bezier(0.5, 0, 0, 1); }
+        .anim-scroll.visible { opacity: 1; transform: translateY(0); }
+
+        /* Шапка */
+        header { 
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 100; 
+            background: var(--bg-secondary); border-bottom: 3px solid var(--border-color);
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+        }
+        
+        .logo-box { 
+            display: flex; align-items: center; gap: 12px;
+            background: var(--btn-bg); border: 2px solid var(--border-color); 
+            padding: 8px 15px; box-shadow: 3px 3px 0 var(--btn-shadow); 
+            border-radius: 8px; cursor: pointer; user-select: none;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .logo-box:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--btn-shadow); }
+        .dice-icon { font-size: 1.2rem; }
+        .logo-text { font-size: 1rem; color: var(--border-color); }
+        
+        .nav-btns { display: flex; gap: 10px; align-items: center; }
+        .pixel-btn-small { 
+            background: var(--btn-bg); border: 2px solid var(--border-color); color: #fff; 
+            font-family: inherit; font-size: 0.5rem; padding: 8px 12px; cursor: pointer; 
+            box-shadow: 3px 3px 0 var(--btn-shadow); transition: all 0.1s; 
+            text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+            border-radius: 8px;
+        }
+        .pixel-btn-small:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--btn-shadow); }
+
+        /* Главный экран */
+        .hero { 
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            text-align: center; padding: 100px 20px 50px; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px);
+        }
+        .hero h1 { font-size: 2rem; margin-bottom: 20px; color: var(--border-color); text-shadow: 3px 3px 0 #000; line-height: 1.5; }
+        .hero p { font-size: 0.7rem; margin-bottom: 40px; max-width: 600px; line-height: 1.8; color: #fff; text-shadow: 1px 1px 0 #000; }
+        
+        .btn { 
+            background: var(--btn-bg); border: 2px solid var(--border-color); color: #fff; font-family: inherit; 
+            font-size: 0.6rem; padding: 15px 25px; cursor: pointer; box-shadow: 4px 4px 0 var(--btn-shadow); 
+            transition: all 0.1s; text-transform: uppercase; text-decoration: none; display: inline-block;
+            border-radius: 8px;
+        }
+        .btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--btn-shadow); background: var(--border-color); color: #000; }
+
+        /* Секции */
+        section { padding: 80px 20px; background: var(--bg-primary); border-top: 3px solid var(--border-color); border-bottom: 3px solid var(--border-color); margin-bottom: 20px; position: relative; backdrop-filter: blur(2px); }
+        .section-title { text-align: center; font-size: 1.2rem; color: var(--border-color); margin-bottom: 10px; text-transform: uppercase; }
+        .section-desc { text-align: center; font-size: 0.5rem; color: var(--text-secondary); margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto; }
+
+        /* Карусель */
+        .carousel-wrapper { position: relative; display: flex; align-items: center; max-width: 100%; margin: 0 auto; padding: 0 50px; }
+        .carousel-track { 
+            display: flex; 
+            overflow-x: auto; 
+            scroll-behavior: smooth; 
+            gap: 20px; 
+            padding: 20px 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .carousel-track::-webkit-scrollbar { display: none; }
+
+        .scroll-btn {
+            position: absolute; z-index: 10;
+            background: var(--btn-bg); border: 2px solid var(--border-color); color: #fff;
+            font-size: 1.5rem; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: 3px 3px 0 var(--btn-shadow); border-radius: 8px; transition: all 0.2s;
+        }
+        .scroll-btn:hover { transform: scale(1.1); background: var(--border-color); color: #000; }
+        .scroll-left { left: 0; }
+        .scroll-right { right: 0; }
+
+        .card { 
+            background: var(--bg-card); border: 3px solid var(--border-color); 
+            border-radius: 12px; padding: 15px; min-width: 250px; max-width: 250px; 
+            text-align: center; box-shadow: 5px 5px 0 var(--card-shadow); flex-shrink: 0;
+        }
+        .card img { width: 100%; height: 150px; object-fit: contain; margin-bottom: 15px; }
+        .card h3 { font-size: 0.7rem; margin-bottom: 10px; line-height: 1.5; }
+        .card .price { color: var(--border-color); font-size: 0.8rem; margin-bottom: 15px; }
+
+        /* Соцсети */
+        .socials { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .social-link { 
+            background: var(--bg-card); border: 2px solid var(--border-color); padding: 15px 25px; 
+            border-radius: 8px; color: var(--text-color); text-decoration: none; font-size: 0.5rem; 
+            transition: all 0.2s; display: flex; align-items: center; gap: 10px;
+        }
+        .social-link:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+
+        footer { text-align: center; padding: 30px; background: #000; color: #555; font-size: 0.4rem; }
+
+        /* Модалки */
+        .modal { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); 
+            z-index: 1000; display: none; justify-content: center; align-items: center; padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+        .modal.active { display: flex; }
+        .modal-box { 
+            background: var(--bg-primary); border: 3px solid var(--border-color); border-radius: 16px; 
+            padding: 30px; width: 100%; max-width: 500px; animation: scaleIn 0.3s ease; text-align: center;
+            max-height: 90vh; display: flex; flex-direction: column;
+        }
+        
+        input[type="text"], input[type="password"] { 
+            width: 100%; padding: 12px; margin-bottom: 15px; background: var(--bg-input); 
+            border: 2px solid var(--btn-bg); color: var(--text-color); font-family: inherit; 
+            font-size: 0.5rem; border-radius: 8px; outline: none;
+        }
+        input:focus { border-color: var(--border-color); }
+
+        .admin-scroll-area { overflow-y: auto; flex: 1; margin-bottom: 15px; padding-right: 5px; max-height: 40vh; }
+        .admin-item { 
+            background: var(--bg-card); border: 2px solid var(--border-color); padding: 10px; 
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.45rem; 
+            margin-bottom: 10px; text-align: left; gap: 10px; border-radius: 8px;
+        }
+        .admin-item-actions { display: flex; gap: 5px; }
+        .icon-btn { background: none; border: none; color: #fff; font-size: 0.7rem; cursor: pointer; padding: 5px; }
+        .icon-btn.edit { color: #4aff6a; }
+        .icon-btn.delete { color: #ff4444; }
+
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-card); border: 2px solid var(--border-color);
+            color: var(--text-color); padding: 15px 25px; border-radius: 8px;
+            font-size: 0.5rem; z-index: 2000; display: none; text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .lang-en { display: none !important; }
+        body[data-lang="en"] .lang-ru { display: none !important; }
+        body[data-lang="en"] .lang-en { display: inline-block !important; }
+        body[data-lang="en"] .lang-en.block { display: block !important; }
+        
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 1.2rem; }
+            .hero p { font-size: 0.5rem; }
+            .carousel-wrapper { padding: 0; }
+            .scroll-btn { display: none; }
+            .card { min-width: 200px; max-width: 200px; }
+            .logo-text { display: none; } 
+        }
+    </style>
+</head>
+<body data-theme="dark" data-lang="ru">
+
+    <div id="toast">Уведомление</div>
+
+    <!-- ШАПКА -->
+    <header>
+        <div class="logo-box" id="secretDice">
+            <div class="dice-icon">🎲</div>
+            <div class="logo-text">PIXEL SHOP</div>
+        </div>
+        
+        <div class="nav-btns">
+            <button class="pixel-btn-small" onclick="toggleLang()">🌐 <span class="lang-ru">RU</span><span class="lang-en">EN</span></button>
+            <button class="pixel-btn-small" onclick="toggleTheme()">🎨 <span class="lang-ru">ТЕМА</span><span class="lang-en">THEME</span></button>
+        </div>
+    </header>
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <section class="hero">
+        <h1 class="lang-ru">МИР НАСТОЛЬНЫХ ИГР</h1>
+        <h1 class="lang-en">BOARD GAMES WORLD</h1>
+        
+        <p class="lang-ru">Арендуйте лучшие игры или покупайте эксклюзивный мерч. Погрузитесь в атмосферу пиксельных приключений!</p>
+        <p class="lang-en">Rent the best games or buy exclusive merch. Immerse yourself in the atmosphere of pixel adventures!</p>
+        
+        <a href="#catalog" class="btn">
+            <span class="lang-ru">СМОТРЕТЬ АССОРТИМЕНТ</span>
+            <span class="lang-en">VIEW ASSORTMENT</span>
+        </a>
+    </section>
+
+    <!-- КАТАЛОГ ИГР -->
+    <section id="catalog">
+        <h2 class="section-title anim-scroll">
+            <span class="lang-ru">КАТАЛОГ ИГР</span>
+            <span class="lang-en">GAMES CATALOG</span>
+        </h2>
+        <p class="section-desc anim-scroll">
+            <span class="lang-ru">Выберите игру и арендуйте её на удобный срок.</span>
+            <span class="lang-en">Choose a game and rent it for a convenient period.</span>
+        </p>
+        
+        <div class="carousel-wrapper anim-scroll">
+            <button class="scroll-btn scroll-left" onclick="scrollTrack('gamesTrack', -270)">◀</button>
+            <div class="carousel-track" id="gamesTrack"></div>
+            <button class="scroll-btn scroll-right" onclick="scrollTrack('gamesTrack', 270)">▶</button>
+        </div>
+    </section>
+
+    <!-- МАГАЗИН ТОВАРОВ -->
+    <section id="shop">
+        <h2 class="section-title anim-scroll">
+            <span class="lang-ru">ТОВАРЫ И МЕРЧ</span>
+            <span class="lang-en">MERCH & GOODS</span>
+        </h2>
+        <p class="section-desc anim-scroll">
+            <span class="lang-ru">Оригинальный мерч и аксессуары для фанатов.</span>
+            <span class="lang-en">Original merch and accessories for fans.</span>
+        </p>
+        
+        <div class="carousel-wrapper anim-scroll">
+            <button class="scroll-btn scroll-left" onclick="scrollTrack('shopTrack', -270)">◀</button>
+            <div class="carousel-track" id="shopTrack"></div>
+            <button class="scroll-btn scroll-right" onclick="scrollTrack('shopTrack', 270)">▶</button>
+        </div>
+    </section>
+
+    <!-- СОЦИАЛЬНЫЕ СЕТИ -->
+    <section id="socials">
+        <h2 class="section-title anim-scroll">
+            <span class="lang-ru">СВЯЖИТЕСЬ С НАМИ</span>
+            <span class="lang-en">CONTACT US</span>
+        </h2>
+        <div class="socials anim-scroll">
+            <a href="https://t.me/your_telegram" target="_blank" class="social-link">✈️ <span>Telegram</span></a>
+            <a href="https://wa.me/your_whatsapp" target="_blank" class="social-link">📱 <span>WhatsApp</span></a>
+            <a href="https://vk.com/your_vk" target="_blank" class="social-link">🅥 <span>ВКонтакте</span></a>
+        </div>
+    </section>
+
+    <!-- ФУТЕР -->
+    <footer>
+        <p>&copy; 2024 PIXEL PROJECT. <span class="lang-ru">ВСЕ ПРАВА ЗАЩИЩЕНЫ.</span><span class="lang-en">ALL RIGHTS RESERVED.</span></p>
+    </footer>
+
+    <!-- МОДАЛКА ВХОДА -->
+    <div id="loginModal" class="modal">
+        <div class="modal-box" style="max-width: 400px;">
+            <h2 style="color: var(--border-color); margin-bottom: 20px;">🔐 АДМИН</h2>
+            <input type="text" id="adminUser" placeholder="ЛОГИН">
+            <input type="password" id="adminPass" placeholder="ПАРОЛЬ">
+            <button class="btn" style="width: 100%;" onclick="loginAdmin()">ВОЙТИ</button>
+            <button class="btn" style="width: 100%; margin-top: 10px; background: #8a2a2a; border-color: #ff4444;" onclick="closeModal('loginModal')">ЗАКРЫТЬ</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА УПРАВЛЕНИЯ ТОВАРАМИ -->
+    <div id="adminPanelModal" class="modal">
+        <div class="modal-box" style="max-width: 600px;">
+            <h2 style="color: var(--border-color); margin-bottom: 20px;">⚙️ УПРАВЛЕНИЕ</h2>
+            <div class="admin-scroll-area" id="adminList"></div>
+            <div style="display: flex; gap: 10px; margin-top: auto;">
+                <button class="btn" style="flex: 1; font-size: 0.45rem; padding: 10px;" onclick="openEditModal('game')">+ ИГРА</button>
+                <button class="btn" style="flex: 1; font-size: 0.45rem; padding: 10px;" onclick="openEditModal('product')">+ ТОВАР</button>
+            </div>
+            <button class="btn" style="width: 100%; margin-top: 10px; background: #8a2a2a; border-color: #ff4444;" onclick="closeAdminPanel()">ВЫЙТИ</button>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА РЕДАКТИРОВАНИЯ -->
+    <div id="editItemModal" class="modal">
+        <div class="modal-box" style="max-width: 450px;">
+            <h2 id="editTitle" style="color: var(--border-color); margin-bottom: 20px;">ИЗМЕНИТЬ</h2>
+            
+            <input type="text" id="editName" placeholder="НАЗВАНИЕ" maxlength="40">
+            <input type="text" id="editPrice" placeholder="ЦЕНА (ТОЛЬКО ЦИФРЫ)" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+            
+            <!-- Новый блок с загрузкой фото -->
+            <div style="margin-bottom: 15px; text-align: left;">
+                <label style="font-size: 0.4rem; color: var(--text-secondary); margin-bottom: 5px; display: block;">ФОТО (нажмите чтобы выбрать файл):</label>
+                <input type="file" id="editImgFile" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+                <button class="btn" style="width: 100%; padding: 10px; font-size: 0.5rem; background: var(--bg-input); border-color: var(--btn-bg);" onclick="document.getElementById('editImgFile').click()">
+                    📷 ЗАГРУЗИТЬ ФОТО
+                </button>
+                <div id="imagePreview" style="margin-top: 10px; text-align: center; display: none;">
+                    <img id="previewImg" src="" style="max-height: 80px; border-radius: 8px; border: 2px solid var(--border-color);">
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button class="btn" style="flex: 1; background: #2a7a3a;" onclick="saveItem()">СОХРАНИТЬ</button>
+                <button class="btn" style="flex: 1; background: #8a2a2a; border-color: #ff4444;" onclick="closeModal('editItemModal')">ОТМЕНА</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-box" style="max-width: 400px;">
+            <h2 style="color: var(--border-color); margin-bottom: 20px;">⚠️ УДАЛИТЬ?</h2>
+            <p style="font-size: 0.5rem; margin-bottom: 20px;">Вы уверены, что хотите удалить этот элемент?</p>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" style="flex: 1; background: #8a2a2a; border-color: #ff4444;" onclick="confirmDelete()">ДА</button>
+                <button class="btn" style="flex: 1;" onclick="closeModal('confirmModal')">НЕТ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_LOGIN = "Admin";
+        const ADMIN_PASS = "12unikorn21";
+        let isAdminLoggedIn = false;
+
+        // Данные по умолчанию
+        let gamesData = [
+            { name: "Колонизаторы", price: "300", img: "https://cdn-icons-png.flaticon.com/512/2666/2666505.png" },
+            { name: "Каркассон", price: "250", img: "https://cdn-icons-png.flaticon.com/512/2666/2666511.png" },
+            { name: "Манчкин", price: "200", img: "https://cdn-icons-png.flaticon.com/512/2666/2666500.png" }
+        ];
+
+        let productsData = [
+            { name: "Пиксельный кубик", price: "500", img: "https://cdn-icons-png.flaticon.com/512/9335/9335551.png" },
+            { name: "Футболка 'Retro'", price: "1500", img: "https://cdn-icons-png.flaticon.com/512/2971/2971543.png" },
+            { name: "Кружка '8-bit'", price: "800", img: "https://cdn-icons-png.flaticon.com/512/3126/3126582.png" }
+        ];
+
+        let editingType = null;
+        let editingIndex = -1;
+        let currentImageBase64 = ""; // Для хранения загруженной картинки
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        function loadData() {
+            const savedGames = localStorage.getItem('landing_games_v2');
+            const savedProducts = localStorage.getItem('landing_products_v2');
+            if (savedGames) gamesData = JSON.parse(savedGames);
+            if (savedProducts) productsData = JSON.parse(savedProducts);
+            renderCarousels();
+        }
+
+        function saveData() {
+            localStorage.setItem('landing_games_v2', JSON.stringify(gamesData));
+            localStorage.setItem('landing_products_v2', JSON.stringify(productsData));
+            renderCarousels();
+            if (document.getElementById('adminPanelModal').classList.contains('active')) {
+                renderAdminList();
+            }
+        }
+
+        function renderCarousels() {
+            const gamesTrack = document.getElementById('gamesTrack');
+            gamesTrack.innerHTML = '';
+            gamesData.forEach((g) => {
+                gamesTrack.innerHTML += `
+                    <div class="card">
+                        <img src="${g.img}" alt="${g.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
+                        <h3>${g.name}</h3>
+                        <div class="price">${g.price} ₽ / день</div>
+                        <a href="https://t.me/your_telegram" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
+                            <span class="lang-ru">АРЕНДОВАТЬ</span><span class="lang-en">RENT</span>
+                        </a>
+                    </div>
+                `;
+            });
+
+            const shopTrack = document.getElementById('shopTrack');
+            shopTrack.innerHTML = '';
+            productsData.forEach((p) => {
+                shopTrack.innerHTML += `
+                    <div class="card">
+                        <img src="${p.img}" alt="${p.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
+                        <h3>${p.name}</h3>
+                        <div class="price">${p.price} ₽</div>
+                        <a href="https://t.me/your_telegram" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
+                            <span class="lang-ru">КУПИТЬ</span><span class="lang-en">BUY</span>
+                        </a>
+                    </div>
+                `;
+            });
+        }
+
+        function scrollTrack(id, offset) {
+            document.getElementById(id).scrollBy({ left: offset, behavior: 'smooth' });
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        }
+
+        function toggleLang() {
+            const body = document.body;
+            body.setAttribute('data-lang', body.getAttribute('data-lang') === 'ru' ? 'en' : 'ru');
+        }
+
+        function reveal() {
+            var reveals = document.querySelectorAll(".anim-scroll");
+            for (var i = 0; i < reveals.length; i++) {
+                var windowHeight = window.innerHeight;
+                var elementTop = reveals[i].getBoundingClientRect().top;
+                if (elementTop < windowHeight - 100) reveals[i].classList.add("visible");
+            }
+        }
+        window.addEventListener("scroll", reveal);
+
+        // --- АДМИНКА ---
+        document.getElementById('secretDice').addEventListener('click', () => {
+            if (isAdminLoggedIn) openAdminPanel();
+            else openModal('loginModal');
+        });
+
+        function loginAdmin() {
+            const user = document.getElementById('adminUser').value;
+            const pass = document.getElementById('adminPass').value;
+            
+            if (user === "Admin" && pass === "12unikorn21") {
+                isAdminLoggedIn = true;
+                closeModal('loginModal');
+                openAdminPanel();
+                showToast('ДОБРО ПОЖАЛОВАТЬ!');
+            } else {
+                showToast('❌ НЕВЕРНЫЙ ЛОГИН ИЛИ ПАРОЛЬ');
+            }
+        }
+
+        function openAdminPanel() {
+            if (!isAdminLoggedIn) return;
+            renderAdminList();
+            openModal('adminPanelModal');
+        }
+
+        function renderAdminList() {
+            const list = document.getElementById('adminList');
+            list.innerHTML = '<div style="color:var(--border-color); margin-bottom:10px;">ИГРЫ:</div>';
+            
+            gamesData.forEach((g, i) => {
+                list.innerHTML += `
+                    <div class="admin-item">
+                        <span>${g.name}</span>
+                        <div class="admin-item-actions">
+                            <button class="icon-btn edit" onclick="openEditModal('game', ${i})">✏️</button>
+                            <button class="icon-btn delete" onclick="askDelete('game', ${i})">✖</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            list.innerHTML += '<div style="color:var(--border-color); margin:15px 0 10px;">ТОВАРЫ:</div>';
+            
+            productsData.forEach((p, i) => {
+                list.innerHTML += `
+                    <div class="admin-item">
+                        <span>${p.name}</span>
+                        <div class="admin-item-actions">
+                            <button class="icon-btn edit" onclick="openEditModal('product', ${i})">✏️</button>
+                            <button class="icon-btn delete" onclick="askDelete('product', ${i})">✖</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function closeAdminPanel() {
+            closeModal('adminPanelModal');
+            isAdminLoggedIn = false;
+        }
+
+        function openEditModal(type, index = -1) {
+            editingType = type;
+            editingIndex = index;
+            
+            const title = document.getElementById('editTitle');
+            const nameInp = document.getElementById('editName');
+            const priceInp = document.getElementById('editPrice');
+            
+            // Сбрасываем превью картинки
+            currentImageBase64 = "";
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('editImgFile').value = '';
+
+            if (index > -1) {
+                title.textContent = "ИЗМЕНИТЬ";
+                const item = type === 'game' ? gamesData[index] : productsData[index];
+                nameInp.value = item.name;
+                priceInp.value = item.price;
+                currentImageBase64 = item.img; // Сохраняем текущую картинку (будь то ссылка или base64)
+                
+                // Показываем превью
+                if(item.img) {
+                    document.getElementById('previewImg').src = item.img;
+                    document.getElementById('imagePreview').style.display = 'block';
+                }
+            } else {
+                title.textContent = "ДОБАВИТЬ";
+                nameInp.value = '';
+                priceInp.value = '';
+            }
+            openModal('editItemModal');
+        }
+
+        // --- ЗАГРУЗКА И СЖАТИЕ КАРТИНКИ ---
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Проверка размера (не более 2 МБ для надежности)
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('❌ ФАЙЛ СЛИШКОМ БОЛЬШОЙ (МАКС 2 МБ)');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Создаем canvas для сжатия
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 400; // Уменьшаем до 400px по ширине
+                    const scaleSize = MAX_WIDTH / img.width;
+                    canvas.width = MAX_WIDTH;
+                    canvas.height = img.height * scaleSize;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    // Получаем сжатую base64 строку
+                    currentImageBase64 = canvas.toDataURL('image/jpeg', 0.8); // 80% качество
+                    
+                    // Показываем превью
+                    document.getElementById('previewImg').src = currentImageBase64;
+                    document.getElementById('imagePreview').style.display = 'block';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveItem() {
+            const name = document.getElementById('editName').value;
+            const price = document.getElementById('editPrice').value;
+
+            if (!name || !price) {
+                showToast('⚠️ ЗАПОЛНИТЕ НАЗВАНИЕ И ЦЕНУ');
+                return;
+            }
+
+            // Если картинки нет, ставим заглушку
+            const img = currentImageBase64 || "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
+
+            const item = { name, price, img };
+
+            try {
+                if (editingIndex > -1) {
+                    if (editingType === 'game') gamesData[editingIndex] = item;
+                    else productsData[editingIndex] = item;
+                } else {
+                    if (editingType === 'game') gamesData.push(item);
+                    else productsData.push(item);
+                }
+
+                saveData();
+                closeModal('editItemModal');
+                showToast('✅ СОХРАНЕНО');
+            } catch (error) {
+                showToast('❌ ОШИБКА БРАУЗЕРА (ПАМЯТЬ ПЕРЕПОЛНЕНА)');
+                console.error(error);
+            }
+        }
+
+        function askDelete(type, index) {
+            editingType = type;
+            editingIndex = index;
+            openModal('confirmModal');
+        }
+
+        function confirmDelete() {
+            if (editingType === 'game') gamesData.splice(editingIndex, 1);
+            else productsData.splice(editingIndex, 1);
+            saveData();
+            closeModal('confirmModal');
+            showToast('🗑️ УДАЛЕНО');
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            reveal();
+        });
+    </script>
+</body>
+</html>
