@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pixel Project | Игры и Мерч</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- Скрипты Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
     <style>
         :root {
             --bg-image: url('bg.jpg'); 
@@ -246,7 +251,9 @@
         
         <div class="carousel-wrapper anim-scroll">
             <button class="scroll-btn scroll-left" onclick="scrollTrack('gamesTrack', -270)">◀</button>
-            <div class="carousel-track" id="gamesTrack"></div>
+            <div class="carousel-track" id="gamesTrack">
+                <div style="color:var(--text-secondary); padding: 20px;">ЗАГРУЗКА...</div>
+            </div>
             <button class="scroll-btn scroll-right" onclick="scrollTrack('gamesTrack', 270)">▶</button>
         </div>
     </section>
@@ -264,7 +271,9 @@
         
         <div class="carousel-wrapper anim-scroll">
             <button class="scroll-btn scroll-left" onclick="scrollTrack('shopTrack', -270)">◀</button>
-            <div class="carousel-track" id="shopTrack"></div>
+            <div class="carousel-track" id="shopTrack">
+                <div style="color:var(--text-secondary); padding: 20px;">ЗАГРУЗКА...</div>
+            </div>
             <button class="scroll-btn scroll-right" onclick="scrollTrack('shopTrack', 270)">▶</button>
         </div>
     </section>
@@ -284,7 +293,7 @@
 
     <!-- ФУТЕР -->
     <footer>
-        <p>&copy; 2024 PIXEL PROJECT. <span class="lang-ru">ВСЕ ПРАВА ЗАЩИЩЕНЫ.</span><span class="lang-en">ALL RIGHTS RESERVED.</span></p>
+        <p>&copy; 2026 PIXEL PROJECT. <span class="lang-ru">ВСЕ ПРАВА ЗАЩИЩЕНЫ.</span><span class="lang-en">ALL RIGHTS RESERVED.</span></p>
     </footer>
 
     <!-- МОДАЛКА ВХОДА -->
@@ -319,7 +328,6 @@
             <input type="text" id="editName" placeholder="НАЗВАНИЕ" maxlength="40">
             <input type="text" id="editPrice" placeholder="ЦЕНА (ТОЛЬКО ЦИФРЫ)" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
             
-            <!-- Новый блок с загрузкой фото -->
             <div style="margin-bottom: 15px; text-align: left;">
                 <label style="font-size: 0.4rem; color: var(--text-secondary); margin-bottom: 5px; display: block;">ФОТО (нажмите чтобы выбрать файл):</label>
                 <input type="file" id="editImgFile" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
@@ -351,26 +359,33 @@
     </div>
 
     <script>
+        // --- КОНФИГУРАЦИЯ FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDnsuFRoWY3QNqUU2PK6w79SWIBai2d6Ro",
+            authDomain: "magazine-9a41d.firebaseapp.com",
+            databaseURL: "https://magazine-9a41d-default-rtdb.firebaseio.com",
+            projectId: "magazine-9a41d",
+            storageBucket: "magazine-9a41d.firebasestorage.app",
+            messagingSenderId: "313483943410",
+            appId: "1:313483943410:web:c6fda9666dca87d2911f6b",
+            measurementId: "G-9DT4DG287S"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const gamesRef = db.ref('games');
+        const productsRef = db.ref('products');
+
         const ADMIN_LOGIN = "Admin";
         const ADMIN_PASS = "12unikorn21";
+        const TELEGRAM_LINK = "https://t.me/PixelProjec"; 
         let isAdminLoggedIn = false;
 
-        // Данные по умолчанию
-        let gamesData = [
-            { name: "Колонизаторы", price: "300", img: "https://cdn-icons-png.flaticon.com/512/2666/2666505.png" },
-            { name: "Каркассон", price: "250", img: "https://cdn-icons-png.flaticon.com/512/2666/2666511.png" },
-            { name: "Манчкин", price: "200", img: "https://cdn-icons-png.flaticon.com/512/2666/2666500.png" }
-        ];
-
-        let productsData = [
-            { name: "Пиксельный кубик", price: "500", img: "https://cdn-icons-png.flaticon.com/512/9335/9335551.png" },
-            { name: "Футболка 'Retro'", price: "1500", img: "https://cdn-icons-png.flaticon.com/512/2971/2971543.png" },
-            { name: "Кружка '8-bit'", price: "800", img: "https://cdn-icons-png.flaticon.com/512/3126/3126582.png" }
-        ];
-
+        let gamesData = [];
+        let productsData = [];
         let editingType = null;
-        let editingIndex = -1;
-        let currentImageBase64 = ""; // Для хранения загруженной картинки
+        let editingIndex = null; // Теперь это ID из Firebase, а не индекс массива
+        let currentImageBase64 = "";
 
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -379,53 +394,72 @@
             setTimeout(() => toast.style.display = 'none', 3000);
         }
 
+        // --- ЗАГРУЗКА ИЗ FIREBASE ---
         function loadData() {
-            const savedGames = localStorage.getItem('landing_games_v2');
-            const savedProducts = localStorage.getItem('landing_products_v2');
-            if (savedGames) gamesData = JSON.parse(savedGames);
-            if (savedProducts) productsData = JSON.parse(savedProducts);
-            renderCarousels();
+            gamesRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                gamesData = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
+                renderCarousels();
+                if (document.getElementById('adminPanelModal').classList.contains('active')) {
+                    renderAdminList();
+                }
+            });
+
+            productsRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                productsData = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
+                renderCarousels();
+                if (document.getElementById('adminPanelModal').classList.contains('active')) {
+                    renderAdminList();
+                }
+            });
         }
 
-        function saveData() {
-            localStorage.setItem('landing_games_v2', JSON.stringify(gamesData));
-            localStorage.setItem('landing_products_v2', JSON.stringify(productsData));
-            renderCarousels();
-            if (document.getElementById('adminPanelModal').classList.contains('active')) {
-                renderAdminList();
-            }
+        function getTgLink(action, itemName) {
+            const text = encodeURIComponent(`Здравствуйте! Хочу ${action}: ${itemName}`);
+            return `${TELEGRAM_LINK}?text=${text}`;
         }
 
         function renderCarousels() {
             const gamesTrack = document.getElementById('gamesTrack');
             gamesTrack.innerHTML = '';
-            gamesData.forEach((g) => {
-                gamesTrack.innerHTML += `
-                    <div class="card">
-                        <img src="${g.img}" alt="${g.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
-                        <h3>${g.name}</h3>
-                        <div class="price">${g.price} ₽ / день</div>
-                        <a href="https://t.me/PixelProjec" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
-                            <span class="lang-ru">АРЕНДОВАТЬ</span><span class="lang-en">RENT</span>
-                        </a>
-                    </div>
-                `;
-            });
+            if (gamesData.length === 0) {
+                gamesTrack.innerHTML = '<div style="color:var(--text-secondary); padding: 20px;">НЕТ ИГР</div>';
+            } else {
+                gamesData.forEach((g) => {
+                    const tgUrl = getTgLink('арендовать игру', g.name);
+                    gamesTrack.innerHTML += `
+                        <div class="card">
+                            <img src="${g.img}" alt="${g.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
+                            <h3>${g.name}</h3>
+                            <div class="price">${g.price} ₽ / день</div>
+                            <a href="${tgUrl}" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
+                                <span class="lang-ru">АРЕНДОВАТЬ</span><span class="lang-en">RENT</span>
+                            </a>
+                        </div>
+                    `;
+                });
+            }
 
             const shopTrack = document.getElementById('shopTrack');
             shopTrack.innerHTML = '';
-            productsData.forEach((p) => {
-                shopTrack.innerHTML += `
-                    <div class="card">
-                        <img src="${p.img}" alt="${p.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
-                        <h3>${p.name}</h3>
-                        <div class="price">${p.price} ₽</div>
-                        <a href="https://t.me/PixelProjec" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
-                            <span class="lang-ru">КУПИТЬ</span><span class="lang-en">BUY</span>
-                        </a>
-                    </div>
-                `;
-            });
+            if (productsData.length === 0) {
+                shopTrack.innerHTML = '<div style="color:var(--text-secondary); padding: 20px;">НЕТ ТОВАРОВ</div>';
+            } else {
+                productsData.forEach((p) => {
+                    const tgUrl = getTgLink('купить товар', p.name);
+                    shopTrack.innerHTML += `
+                        <div class="card">
+                            <img src="${p.img}" alt="${p.name}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2666/2666505.png'">
+                            <h3>${p.name}</h3>
+                            <div class="price">${p.price} ₽</div>
+                            <a href="${tgUrl}" target="_blank" class="btn" style="font-size: 0.4rem; padding: 10px;">
+                                <span class="lang-ru">КУПИТЬ</span><span class="lang-en">BUY</span>
+                            </a>
+                        </div>
+                    `;
+                });
+            }
         }
 
         function scrollTrack(id, offset) {
@@ -462,7 +496,7 @@
             const user = document.getElementById('adminUser').value;
             const pass = document.getElementById('adminPass').value;
             
-            if (user === "Admin" && pass === "12unikorn21") {
+            if (user === ADMIN_LOGIN && pass === ADMIN_PASS) {
                 isAdminLoggedIn = true;
                 closeModal('loginModal');
                 openAdminPanel();
@@ -482,13 +516,13 @@
             const list = document.getElementById('adminList');
             list.innerHTML = '<div style="color:var(--border-color); margin-bottom:10px;">ИГРЫ:</div>';
             
-            gamesData.forEach((g, i) => {
+            gamesData.forEach((g) => {
                 list.innerHTML += `
                     <div class="admin-item">
                         <span>${g.name}</span>
                         <div class="admin-item-actions">
-                            <button class="icon-btn edit" onclick="openEditModal('game', ${i})">✏️</button>
-                            <button class="icon-btn delete" onclick="askDelete('game', ${i})">✖</button>
+                            <button class="icon-btn edit" onclick="openEditModal('game', '${g.id}')">✏️</button>
+                            <button class="icon-btn delete" onclick="askDelete('game', '${g.id}')">✖</button>
                         </div>
                     </div>
                 `;
@@ -496,13 +530,13 @@
 
             list.innerHTML += '<div style="color:var(--border-color); margin:15px 0 10px;">ТОВАРЫ:</div>';
             
-            productsData.forEach((p, i) => {
+            productsData.forEach((p) => {
                 list.innerHTML += `
                     <div class="admin-item">
                         <span>${p.name}</span>
                         <div class="admin-item-actions">
-                            <button class="icon-btn edit" onclick="openEditModal('product', ${i})">✏️</button>
-                            <button class="icon-btn delete" onclick="askDelete('product', ${i})">✖</button>
+                            <button class="icon-btn edit" onclick="openEditModal('product', '${p.id}')">✏️</button>
+                            <button class="icon-btn delete" onclick="askDelete('product', '${p.id}')">✖</button>
                         </div>
                     </div>
                 `;
@@ -514,30 +548,31 @@
             isAdminLoggedIn = false;
         }
 
-        function openEditModal(type, index = -1) {
+        function openEditModal(type, id = null) {
             editingType = type;
-            editingIndex = index;
+            editingIndex = id; // Теперь это ID документа
             
             const title = document.getElementById('editTitle');
             const nameInp = document.getElementById('editName');
             const priceInp = document.getElementById('editPrice');
             
-            // Сбрасываем превью картинки
             currentImageBase64 = "";
             document.getElementById('imagePreview').style.display = 'none';
             document.getElementById('editImgFile').value = '';
 
-            if (index > -1) {
+            if (id) {
                 title.textContent = "ИЗМЕНИТЬ";
-                const item = type === 'game' ? gamesData[index] : productsData[index];
-                nameInp.value = item.name;
-                priceInp.value = item.price;
-                currentImageBase64 = item.img; // Сохраняем текущую картинку (будь то ссылка или base64)
-                
-                // Показываем превью
-                if(item.img) {
-                    document.getElementById('previewImg').src = item.img;
-                    document.getElementById('imagePreview').style.display = 'block';
+                // Ищем элемент в загруженных данных по ID
+                const item = type === 'game' ? gamesData.find(g => g.id === id) : productsData.find(p => p.id === id);
+                if (item) {
+                    nameInp.value = item.name;
+                    priceInp.value = item.price;
+                    currentImageBase64 = item.img; 
+                    
+                    if(item.img) {
+                        document.getElementById('previewImg').src = item.img;
+                        document.getElementById('imagePreview').style.display = 'block';
+                    }
                 }
             } else {
                 title.textContent = "ДОБАВИТЬ";
@@ -547,12 +582,10 @@
             openModal('editItemModal');
         }
 
-        // --- ЗАГРУЗКА И СЖАТИЕ КАРТИНКИ ---
         function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
 
-            // Проверка размера (не более 2 МБ для надежности)
             if (file.size > 2 * 1024 * 1024) {
                 showToast('❌ ФАЙЛ СЛИШКОМ БОЛЬШОЙ (МАКС 2 МБ)');
                 return;
@@ -562,20 +595,13 @@
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    // Создаем canvas для сжатия
-                    const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 400; // Уменьшаем до 400px по ширине
-                    const scaleSize = MAX_WIDTH / img.width;
-                    canvas.width = MAX_WIDTH;
-                    canvas.height = img.height * scaleSize;
-
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                    // Получаем сжатую base64 строку
-                    currentImageBase64 = canvas.toDataURL('image/jpeg', 0.8); // 80% качество
-                    
-                    // Показываем превью
+                    const MAX_WIDTH = 200; // Уменьшаем размер
+const scaleSize = MAX_WIDTH / img.width;
+canvas.width = MAX_WIDTH;
+canvas.height = img.height * scaleSize;
+const ctx = canvas.getContext('2d');
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+currentImageBase64 = canvas.toDataURL('image/jpeg', 0.5); // Уменьшаем качество (50%)                    
                     document.getElementById('previewImg').src = currentImageBase64;
                     document.getElementById('imagePreview').style.display = 'block';
                 };
@@ -593,41 +619,43 @@
                 return;
             }
 
-            // Если картинки нет, ставим заглушку
             const img = currentImageBase64 || "https://cdn-icons-png.flaticon.com/512/2666/2666505.png";
-
             const item = { name, price, img };
+            const ref = editingType === 'game' ? gamesRef : productsRef;
 
-            try {
-                if (editingIndex > -1) {
-                    if (editingType === 'game') gamesData[editingIndex] = item;
-                    else productsData[editingIndex] = item;
-                } else {
-                    if (editingType === 'game') gamesData.push(item);
-                    else productsData.push(item);
-                }
-
-                saveData();
-                closeModal('editItemModal');
-                showToast('✅ СОХРАНЕНО');
-            } catch (error) {
-                showToast('❌ ОШИБКА БРАУЗЕРА (ПАМЯТЬ ПЕРЕПОЛНЕНА)');
-                console.error(error);
+            if (editingIndex) {
+                // Обновление существующего
+                ref.child(editingIndex).update(item)
+                .then(() => {
+                    closeModal('editItemModal');
+                    showToast('✅ СОХРАНЕНО');
+                })
+                .catch(err => showToast('❌ ОШИБКА: ' + err.message));
+            } else {
+                // Добавление нового
+                ref.push(item)
+                .then(() => {
+                    closeModal('editItemModal');
+                    showToast('✅ ДОБАВЛЕНО');
+                })
+                .catch(err => showToast('❌ ОШИБКА: ' + err.message));
             }
         }
 
-        function askDelete(type, index) {
+        function askDelete(type, id) {
             editingType = type;
-            editingIndex = index;
+            editingIndex = id;
             openModal('confirmModal');
         }
 
         function confirmDelete() {
-            if (editingType === 'game') gamesData.splice(editingIndex, 1);
-            else productsData.splice(editingIndex, 1);
-            saveData();
-            closeModal('confirmModal');
-            showToast('🗑️ УДАЛЕНО');
+            const ref = editingType === 'game' ? gamesRef : productsRef;
+            ref.child(editingIndex).remove()
+            .then(() => {
+                closeModal('confirmModal');
+                showToast('🗑️ УДАЛЕНО');
+            })
+            .catch(err => showToast('❌ ОШИБКА: ' + err.message));
         }
 
         function openModal(id) { document.getElementById(id).classList.add('active'); }
