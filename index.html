@@ -6,9 +6,12 @@
     <title>Pixel Project | Игры и Мерч</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     
-    <!-- Скрипты Firebase -->
+    <!-- Firebase -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    
+    <!-- Библиотека для сжатия картинок -->
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
 
     <style>
         :root {
@@ -329,13 +332,14 @@
             <input type="text" id="editPrice" placeholder="ЦЕНА (ТОЛЬКО ЦИФРЫ)" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
             
             <div style="margin-bottom: 15px; text-align: left;">
-                <label style="font-size: 0.4rem; color: var(--text-secondary); margin-bottom: 5px; display: block;">ФОТО (нажмите чтобы выбрать файл):</label>
+                <label style="font-size: 0.4rem; color: var(--text-secondary); margin-bottom: 5px; display: block;">ФОТО:</label>
                 <input type="file" id="editImgFile" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
                 <button class="btn" style="width: 100%; padding: 10px; font-size: 0.5rem; background: var(--bg-input); border-color: var(--btn-bg);" onclick="document.getElementById('editImgFile').click()">
-                    📷 ЗАГРУЗИТЬ ФОТО
+                    📷 ВЫБРАТЬ ФОТО
                 </button>
                 <div id="imagePreview" style="margin-top: 10px; text-align: center; display: none;">
                     <img id="previewImg" src="" style="max-height: 80px; border-radius: 8px; border: 2px solid var(--border-color);">
+                    <div id="compressStatus" style="font-size: 0.35rem; color: var(--text-secondary); margin-top: 5px;"></div>
                 </div>
             </div>
             
@@ -384,7 +388,7 @@
         let gamesData = [];
         let productsData = [];
         let editingType = null;
-        let editingIndex = null; // Теперь это ID из Firebase, а не индекс массива
+        let editingIndex = null;
         let currentImageBase64 = "";
 
         function showToast(msg) {
@@ -550,7 +554,7 @@
 
         function openEditModal(type, id = null) {
             editingType = type;
-            editingIndex = id; // Теперь это ID документа
+            editingIndex = id;
             
             const title = document.getElementById('editTitle');
             const nameInp = document.getElementById('editName');
@@ -558,11 +562,11 @@
             
             currentImageBase64 = "";
             document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('compressStatus').textContent = '';
             document.getElementById('editImgFile').value = '';
 
             if (id) {
                 title.textContent = "ИЗМЕНИТЬ";
-                // Ищем элемент в загруженных данных по ID
                 const item = type === 'game' ? gamesData.find(g => g.id === id) : productsData.find(p => p.id === id);
                 if (item) {
                     nameInp.value = item.name;
@@ -582,32 +586,42 @@
             openModal('editItemModal');
         }
 
-        function handleFileUpload(event) {
+        // --- СЖАТИЕ И ЗАГРУЗКА ФОТО ---
+        async function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
 
-            if (file.size > 2 * 1024 * 1024) {
-                showToast('❌ ФАЙЛ СЛИШКОМ БОЛЬШОЙ (МАКС 2 МБ)');
-                return;
-            }
+            const statusDiv = document.getElementById('compressStatus');
+            statusDiv.textContent = '⏳ СЖАТИЕ...';
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    const MAX_WIDTH = 200; // Уменьшаем размер
-const scaleSize = MAX_WIDTH / img.width;
-canvas.width = MAX_WIDTH;
-canvas.height = img.height * scaleSize;
-const ctx = canvas.getContext('2d');
-ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-currentImageBase64 = canvas.toDataURL('image/jpeg', 0.5); // Уменьшаем качество (50%)                    
+            try {
+                // Опции сжатия
+                const options = {
+                    maxSizeMB: 0.05, // Максимальный вес 50 КБ
+                    maxWidthOrHeight: 400, // Максимальная ширина/высота 400px
+                    useWebWorker: true,
+                    fileType: 'image/webp' // WebP весит меньше всего
+                };
+
+                // Сжимаем файл
+                const compressedFile = await imageCompression(file, options);
+                
+                statusDiv.textContent = `✅ ГОТОВО (${(compressedFile.size / 1024).toFixed(1)} КБ)`;
+
+                // Переводим в Base64 для отправки в Firebase
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImageBase64 = e.target.result;
                     document.getElementById('previewImg').src = currentImageBase64;
                     document.getElementById('imagePreview').style.display = 'block';
                 };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
+                reader.readAsDataURL(compressedFile);
+
+            } catch (error) {
+                console.error(error);
+                statusDiv.textContent = '❌ ОШИБКА СЖАТИЯ';
+                showToast('Ошибка при сжатии фото');
+            }
         }
 
         function saveItem() {
@@ -624,7 +638,6 @@ currentImageBase64 = canvas.toDataURL('image/jpeg', 0.5); // Уменьшаем 
             const ref = editingType === 'game' ? gamesRef : productsRef;
 
             if (editingIndex) {
-                // Обновление существующего
                 ref.child(editingIndex).update(item)
                 .then(() => {
                     closeModal('editItemModal');
@@ -632,7 +645,6 @@ currentImageBase64 = canvas.toDataURL('image/jpeg', 0.5); // Уменьшаем 
                 })
                 .catch(err => showToast('❌ ОШИБКА: ' + err.message));
             } else {
-                // Добавление нового
                 ref.push(item)
                 .then(() => {
                     closeModal('editItemModal');
